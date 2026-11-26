@@ -55,7 +55,7 @@ under a new key.
 
 | Layer | `kind` examples | `baseline` |
 |---|---|---|
-| `gate` (mcp-gate) | `tools_list`, `route` | `tools_list`: every tool the policy lets through, which is what a client would otherwise be sent (denied tools are left out). `route`: `0` |
+| `gate` (mcp-gate) | `tools_list`, `route`, `capsule` | `tools_list`: every tool the policy lets through, which is what a client would otherwise be sent (denied tools are left out). `route` and `capsule`: `0` |
 | `context` (lean-context) | `ctx_search`, `ctx_run`, `ctx_expand` | its own accounting baseline (see its `docs/accounting.md`); `ctx_expand` is `0` |
 | `skills` (skills-router) | `list_skills`, `route_skill`, `get_skill` | `list_skills`: the tokens of all skill bodies inline. `route_skill` and `get_skill`: `0` |
 | `orchestrator` (agent-orchestrator) | one per tool call: the tool's name, `delegate` with job facts | omitted: a sub-agent's work has no honest naive twin |

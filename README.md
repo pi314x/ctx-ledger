@@ -53,7 +53,7 @@ Each layer writes when `CTX_LEDGER_FILE` is set and does nothing otherwise. `CTX
 
 | Layer | Events | Baseline |
 |---|---|---|
-| [mcp-gate](https://github.com/pi314x/mcp-gate) | `tools_list`, `route` | every tool the policy allows; `0` for `route` |
+| [mcp-gate](https://github.com/pi314x/mcp-gate) | `tools_list`, `route`, `capsule` | every tool the policy allows; `0` for `route` and `capsule` |
 | [lean-context](https://github.com/pi314x/lean-context) | one per `ctx_*` call | its own accounting; `0` for `ctx_expand` |
 | [skills-router](https://github.com/pi314x/skills-router) (Python and TypeScript) | `list_skills`, `route_skill`, `get_skill` | all procedures inline; `0` for the other two |
 | [agent-orchestrator](https://github.com/pi314x/agent-orchestrator) | one per tool call (`delegate` with job facts) | none: no honest naive twin |
