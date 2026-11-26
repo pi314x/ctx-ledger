@@ -56,9 +56,42 @@ Each layer writes when `CTX_LEDGER_FILE` is set and does nothing otherwise. `CTX
 | [mcp-gate](https://github.com/pi314x/mcp-gate) | `tools_list`, `route` | every tool the policy allows; `0` for `route` |
 | [lean-context](https://github.com/pi314x/lean-context) | one per `ctx_*` call | its own accounting; `0` for `ctx_expand` |
 | [skills-router](https://github.com/pi314x/skills-router) (Python and TypeScript) | `list_skills`, `route_skill`, `get_skill` | all procedures inline; `0` for the other two |
-| [agent-orchestrator](https://github.com/pi314x/agent-orchestrator) | `delegate` only | none: no honest naive twin |
+| [agent-orchestrator](https://github.com/pi314x/agent-orchestrator) | one per tool call (`delegate` with job facts) | none: no honest naive twin |
 
-A baseline of `0` is not the same as no baseline: it marks a call that only adds cost inside a flow whose baseline another call already carries, so its tokens lower the saving. The Java build of skills-router and the orchestrator's tools other than `delegate` do not write yet.
+A baseline of `0` is not the same as no baseline: it marks a call that only adds cost inside a flow whose baseline another call already carries, so its tokens lower the saving. The Java build of skills-router does not write yet.
+
+### Putting the four together
+
+A host gives the layers one session by putting the same variables in the `env` of each server it launches (an MCP client config such as `.mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "lean-context": { "command": "node", "args": ["lean-context/dist/index.js"],
+                      "env": { "CTX_LEDGER_FILE": "ctx-ledger.jsonl", "CTX_LEDGER_SESSION": "work-1" } },
+    "mcp-gate":     { "command": "node", "args": ["mcp-gate/dist/index.js"],
+                      "env": { "CTX_LEDGER_FILE": "ctx-ledger.jsonl", "CTX_LEDGER_SESSION": "work-1" } }
+  }
+}
+```
+
+`CTX_LEDGER_TASK` ties events to one task; a host that starts a new task restarts the servers with a new value, or leaves it unset, because the servers read it once at start. [`examples/stack-demo.ts`](examples/stack-demo.ts) does this for all four servers at once from sibling checkouts, drives one task through them over stdio and prints the report. This is its real output (no model and no network; the orchestrator runs its mock runner):
+
+```
+9 events from 4 layers, 0 skipped lines
+
+Counter heuristic-v1: 1 session(s), 1 task(s) seen by more than one layer
+layer         calls   sent  baseline   saved  saved %  no baseline
+------------  -----  -----  --------  ------  -------  -----------
+context           2    773     2,752   1,979    71.9%            0
+gate              3  2,115       460  -1,655  -359.8%            0
+orchestrator      1    380         0       0      n/a            1
+skills            3  1,470     3,637   2,167    59.6%            0
+------------  -----  -----  --------  ------  -------  -----------
+all layers        9  4,738     6,849   2,491    36.4%            1
+```
+
+Read the gate row as the honest result it is, not a defect: the demo's downstream server has a few tiny tools, so the gate's own six definitions cost more than the tools it hides. mcp-gate's README says the same, and its saving appears with a long tool list. The orchestrator row has no baseline by design, so it shows a cost and no saving. The skills and context rows are consistent with those projects' own benchmarks, on a six-skill catalog and a bundled fixture.
 
 The layers do not depend on this package. [`canonical/`](canonical) holds the writer and the `heuristic-v1` counter, which import only Node built-ins; each layer carries a byte-identical copy, and `npm test` here fails if one drifts, runs every writer's output through the real validator and compares the counters, including the Python port. A layer that is not checked out next to this repository is skipped.
 
