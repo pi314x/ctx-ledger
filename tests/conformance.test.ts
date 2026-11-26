@@ -13,7 +13,9 @@ const dir = mkdtempSync(join(tmpdir(), 'ctx-ledger-conformance-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 const siblings = resolve(import.meta.dirname, '..', '..');
-const canonical = (name: string): string => readFileSync(resolve(import.meta.dirname, '..', 'canonical', name), 'utf8');
+// A checkout may turn LF into CRLF (git autocrlf on Windows) in one repository and not in another: that is not drift.
+const lf = (text: string): string => text.replace(/\r\n/g, '\n');
+const canonical = (name: string): string => lf(readFileSync(resolve(import.meta.dirname, '..', 'canonical', name), 'utf8'));
 
 describe('canonical writer', () => {
   const file = (name: string): string => join(dir, name);
@@ -188,7 +190,7 @@ describe('vendored copies', () => {
       it(`${repo}/${path} is identical to canonical/${source}`, { skip: !existsSync(root) && `${repo} is not checked out next to ctx-ledger` }, () => {
         const copy = resolve(root, path);
         assert.ok(existsSync(copy), `${repo}/${path} is missing: copy canonical/${source} there`);
-        assert.equal(readFileSync(copy, 'utf8'), canonical(source), `${repo}/${path} has drifted from canonical/${source}`);
+        assert.equal(lf(readFileSync(copy, 'utf8')), canonical(source), `${repo}/${path} has drifted from canonical/${source}`);
       });
     }
   }
